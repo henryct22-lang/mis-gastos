@@ -1,5 +1,5 @@
 /* Service worker: permite abrir la app sin internet. */
-const VERSION = 'mis-gastos-v1';
+const VERSION = 'mis-gastos-v2';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

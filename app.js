@@ -46,6 +46,8 @@ const I = {
   down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
   up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M4 3h16"/></svg>',
   phone: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+  bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>',
+  cal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
@@ -126,7 +128,7 @@ const KEYWORDS = {
   salud: ['farmacia', 'drogueria', 'clinica', 'hospital', 'medic', 'eps', 'laboratorio', 'optica', 'odontolog', 'cruz verde', 'farmatodo'],
   ocio: ['cine', 'cinemark', 'cinecolombia', 'netflix', 'spotify', 'bar', 'teatro', 'concierto', 'hotel', 'viaje'],
 };
-const S = { month: thisMonth(), exps: [], cats: [], profile: {}, draft: null, unlocked: false, installEvt: null };
+const S = { month: thisMonth(), exps: [], cats: [], recs: [], profile: {}, draft: null, unlocked: false, installEvt: null };
 const catById = (id) => S.cats.find((c) => c.id === id) || S.cats.find((c) => c.id === 'otros') || S.cats[0];
 const monthExps = (ym) => S.exps.filter((e) => e.date.slice(0, 7) === ym);
 const sum = (arr) => arr.reduce((a, e) => a + (e.amount || 0), 0);
@@ -136,6 +138,7 @@ async function loadData() {
   if (!S.cats.some((c) => c.id === 'otros')) S.cats.push({ id: 'otros', name: 'Otros', color: '#64748B' });
   S.profile = (await kvGet('profile')) || {};
   S.exps = await expAll();
+  S.recs = (await kvGet('recurring')) || [];
 }
 const saveCats = () => kvSet('categories', S.cats);
 
@@ -165,6 +168,7 @@ async function render() {
     case 'gasto': return viewExpense(parts[1]);
     case 'categoria': return viewCategory(parts[1]);
     case 'categorias': return viewCats();
+    case 'fijos': return viewRecurring();
     case 'meses': return viewMonths();
     case 'ajustes': return viewSettings(auth);
     case 'clave': return viewPassword(auth);
@@ -323,6 +327,7 @@ function viewHome() {
     <div class="mini"><small>Gastos registrados</small><b>${exps.length}${exps.filter((e) => e.photoId).length ? ' · ' + exps.filter((e) => e.photoId).length + ' con factura' : ''}</b></div></div>
   </section>
   ${installCard()}
+  ${isCur ? recHomeCard() : ''}
   <div class="sec"><h2>¿En qué gastaste más?</h2></div>
   ${rows.length ? `<div class="card bars">${rows.map((r) => `<a class="bar-row" href="#/categoria/${esc(r.c.id)}">
       <div class="bar-top"><b><span class="dot" style="background:${r.c.color}"></span>${esc(r.c.name)}</b><span>${money(r.v)} · ${Math.round((r.v / total) * 100)} %</span></div>
@@ -330,6 +335,7 @@ function viewHome() {
     : `<div class="card empty">${isCur ? 'Aún no hay gastos este mes.<br>Toca el botón del centro para escanear tu primera factura.' : 'No registraste gastos en este mes.'}</div>`}
   ${exps.length ? `<div class="sec"><h2>Gastos del mes</h2><small>Toca uno para editarlo</small></div><div class="list">${exps.map(expRow).join('')}</div>` : ''}
   </div>${nav('inicio')}`;
+  wireRecRows(); remindOnOpen();
   $('#pm').onclick = () => { S.month = addMonths(S.month, -1); viewHome(); };
   $('#nm').onclick = () => { if (S.month < cur) { S.month = addMonths(S.month, 1); viewHome(); } };
   wireInstall();
@@ -495,16 +501,20 @@ async function viewExpense(id) {
     if (params.get('scan') && !S.draft) return go('#/escanear');
     e = { id: uid(), amount: d ? d.amount : 0, desc: d ? d.desc : '', date: d ? d.date : (S.month === thisMonth() ? todayISO() : S.month + '-01'), invoice: d ? d.invoice : '', cat: d ? d.cat : '', photoId: null, created: Date.now() };
     photoBlob = d ? d.photo : null;
+    const r = params.get('rec') && S.recs.find((x) => x.id === params.get('rec'));
+    if (r) Object.assign(e, { amount: r.amount, desc: r.name, cat: S.cats.some((c) => c.id === r.cat) ? r.cat : 'otros', recId: r.id });
   } else {
     e = S.exps.find((x) => x.id === id); if (!e) return go('#/inicio');
     e = { ...e }; if (e.photoId) photoBlob = await photoGet(e.photoId);
   }
   const originalCat = e.cat;
   const fromScan = isNew && !!params.get('scan');
-  const back = isNew ? '#/escanear' : '#/inicio';
+  const back = isNew ? (e.recId ? '#/inicio' : '#/escanear') : '#/inicio';
+  const rec = e.recId ? S.recs.find((x) => x.id === e.recId) : null;
   const photoURL = photoBlob ? URL.createObjectURL(photoBlob) : '';
   app().innerHTML = `<div class="screen no-nav">
-  ${topBar(isNew ? (fromScan ? 'Confirmar gasto' : 'Nuevo gasto') : 'Editar gasto', back, isNew ? '' : `<button class="icon-btn danger" id="del" aria-label="Eliminar gasto">${I.trash}</button>`)}
+  ${topBar(isNew ? (fromScan ? 'Confirmar gasto' : rec ? 'Registrar pago' : 'Nuevo gasto') : 'Editar gasto', back, isNew ? '' : `<button class="icon-btn danger" id="del" aria-label="Eliminar gasto">${I.trash}</button>`)}
+  ${rec ? `<div class="tip" style="margin-top:4px">${I.bell}<span>Pago fijo: <b>${esc(rec.name)}</b>. ${isNew ? 'Revisa el valor y la fecha y guárdalo para marcarlo como pagado este mes.' : 'Este gasto cuenta como el pago de ese mes.'}</span></div>` : ''}
   ${fromScan ? `<div class="card receipt">${photoURL ? `<img src="${photoURL}" alt="Factura">` : ''}<div class="grow"><b>${S.draft.ocr ? 'Datos leídos de la factura' : 'No se pudo leer el texto'}</b><small>Revisa y corrige si algo no está bien</small></div></div>` : ''}
   <form class="form" id="f" style="margin-top:14px" novalidate>
     <div class="card pad form">
@@ -521,9 +531,10 @@ async function viewExpense(id) {
       <span class="hint">${isNew ? (e.cat ? 'Sugerido: ' + esc(catById(e.cat).name) : 'Elige una') : 'Antes: ' + esc(catById(originalCat).name)}</span></div>
       <div class="chips" role="group" aria-labelledby="catl">${S.cats.map((c) => `<button type="button" class="chip" data-cat="${esc(c.id)}" aria-pressed="${c.id === e.cat}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`).join('')}
       <button type="button" class="chip" id="newcat" style="color:var(--brand)">+ Nueva</button></div></div>
+    ${isNew && !rec ? '<label class="check card" style="padding:4px 14px;margin-top:4px"><input type="checkbox" id="mkrec"> Recordarme este pago cada mes</label>' : ''}
     <p class="err" id="err"></p>
     <div class="actions" style="margin-top:4px">
-      <button class="btn" type="submit">${isNew ? 'Guardar gasto' : 'Guardar cambios'}</button>
+      <button class="btn" type="submit">${isNew ? (rec ? 'Registrar pago' : 'Guardar gasto') : 'Guardar cambios'}</button>
       ${fromScan ? '<a class="btn ghost" href="#/escanear">Escanear otra vez</a>' : ''}
       ${!isNew ? '<button type="button" class="btn danger" id="del2">Eliminar este gasto</button>' : ''}
     </div>
@@ -556,7 +567,12 @@ async function viewExpense(id) {
     const i = S.exps.findIndex((x) => x.id === e.id); if (i >= 0) S.exps[i] = e; else S.exps.push(e);
     if (isNew) S.draft = null;
     S.month = e.date.slice(0, 7);
-    toast(isNew ? 'Gasto guardado' : (originalCat !== e.cat ? `Movido a ${catById(e.cat).name}` : 'Cambios guardados'));
+    if (isNew && $('#mkrec') && $('#mkrec').checked && !S.recs.some((x) => normAns(x.name) === normAns(e.desc || catById(e.cat).name))) {
+      const nr = { id: 'r' + uid(), name: e.desc || catById(e.cat).name, amount: e.amount, cat: e.cat, day: +e.date.slice(8), created: Date.now() };
+      S.recs.push(nr); await saveRecs(); e.recId = nr.id; await expPut(e);
+      toast('Gasto guardado. Te lo recordaré cada mes.'); return go('#/inicio');
+    }
+    toast(isNew ? (rec ? 'Pago registrado' : 'Gasto guardado') : (originalCat !== e.cat ? `Movido a ${catById(e.cat).name}` : 'Cambios guardados'));
     go('#/inicio');
   });
 }
@@ -600,6 +616,110 @@ function viewMonths() {
   </div>${nav('meses')}`;
 }
 
+// ---------- pagos fijos ----------
+const saveRecs = () => kvSet('recurring', S.recs);
+const daysInMonth = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+function recStatus(r, ym = thisMonth()) {
+  const paid = S.exps.find((e) => e.recId === r.id && e.date.slice(0, 7) === ym);
+  const due = Math.min(r.day, daysInMonth(ym)); const dueISO = `${ym}-${pad2(due)}`;
+  if (paid) return { paid, due, dueISO, label: `Pagado el ${dayLabel(paid.date)}`, tone: 'ok', order: 3 };
+  if (ym !== thisMonth()) return { due, dueISO, label: `Vence el ${due}`, tone: 'neutral', order: 2 };
+  const diff = due - +todayISO().slice(8);
+  if (diff < 0) return { due, dueISO, label: `Vencido hace ${-diff} ${diff === -1 ? 'día' : 'días'}`, tone: 'bad', order: 0 };
+  if (diff === 0) return { due, dueISO, label: 'Vence hoy', tone: 'bad', order: 0 };
+  if (diff <= 3) return { due, dueISO, label: `Vence en ${diff} ${diff === 1 ? 'día' : 'días'}`, tone: 'warn', order: 1 };
+  return { due, dueISO, label: `Vence el ${due} de ${monthName(ym)}`, tone: 'neutral', order: 2 };
+}
+const TONES = { ok: ['#CCFBF1', '#0F766E'], bad: ['#FEE4E2', '#B42318'], warn: ['#FEF0C7', '#93370D'], neutral: ['#EEF0F3', '#3A404D'] };
+function recRow(r, withPay) {
+  const st = recStatus(r); const c = catById(r.cat); const [bg, fg] = TONES[st.tone];
+  return `<div class="exp" style="gap:10px"><div class="av" style="background:${tint(c.color)};color:${c.color}">${esc(c.name[0])}</div>
+    <button class="grow" data-rec="${esc(r.id)}" style="border:0;background:transparent;text-align:left;padding:0;cursor:pointer"><b>${esc(r.name)}</b><small><span class="pill" style="background:${bg};color:${fg};padding:2px 7px">${esc(st.label)}</span></small></button>
+    <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="amt">${money(st.paid ? st.paid.amount : r.amount)}</span>
+    ${withPay && !st.paid ? `<a class="btn" style="height:34px;width:auto;padding:0 14px;font-size:13px;border-radius:10px" href="#/gasto/nuevo?rec=${esc(r.id)}">Pagar</a>` : ''}</span></div>`;
+}
+function recHomeCard() {
+  if (!S.recs.length) return '';
+  const pend = S.recs.map((r) => ({ r, st: recStatus(r) })).filter((x) => !x.st.paid).sort((a, b) => a.st.order - b.st.order || a.st.due - b.st.due);
+  const paidN = S.recs.length - pend.length;
+  if (!pend.length) return `<div class="tip" style="margin-top:12px">${I.bell}<span>Todos tus pagos fijos de ${monthName(S.month)} están al día (${paidN}). <a href="#/fijos">Ver pagos fijos</a></span></div>`;
+  return `<div class="sec"><h2>Pagos fijos pendientes</h2><a href="#/fijos" style="font-size:13px;font-weight:600;text-decoration:none">Ver todos</a></div>
+    <div class="card pad" style="padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><small style="color:var(--muted);font-size:13px">Falta por pagar este mes${paidN ? ` · ${paidN} ya pagados` : ''}</small><b>${money(sum(pend.map((x) => x.r)))}</b></div>
+    <div class="list">${pend.map((x) => recRow(x.r, true)).join('')}</div>`;
+}
+function wireRecRows() { $$('[data-rec]').forEach((b) => b.onclick = () => recSheet(S.recs.find((r) => r.id === b.dataset.rec))); }
+function viewRecurring() {
+  const list = S.recs.slice().sort((a, b) => a.day - b.day);
+  const total = sum(list); const paid = list.filter((r) => recStatus(r).paid);
+  app().innerHTML = `<div class="screen">${topBar('Pagos fijos', '#/ajustes')}
+  <div class="tip">${I.bell}<span>Guarda aquí lo que pagas todos los meses (arriendo, cuotas de créditos, colegio, servicios). En el inicio verás qué te falta pagar y cuándo vence.</span></div>
+  ${list.length ? `<div class="card pad" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="display:flex;flex-direction:column;gap:2px"><small style="color:var(--muted);font-size:12px">Total de pagos fijos al mes</small><b style="font-size:22px">${money(total)}</b></div><span class="pill" style="background:var(--brand-soft);color:var(--brand)">${paid.length} de ${list.length} pagados</span></div>
+    <div class="sec"><h2>${monthLong(thisMonth())}</h2><small>Toca uno para editarlo</small></div><div class="list">${list.map((r) => recRow(r, true)).join('')}</div>`
+    : '<div class="card empty" style="margin-top:12px">Aún no tienes pagos fijos.</div>'}
+  <div class="actions"><button class="btn" id="nrec">${I.plus} Nuevo pago fijo</button></div>
+  </div>${nav('')}`;
+  $('#nrec').onclick = () => recSheet(null);
+  wireRecRows();
+}
+function recSheet(r) {
+  const isNew = !r; let cat = r ? r.cat : (S.cats.find((c) => c.id === 'hogar') || S.cats[0]).id;
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<form class="sheet" role="dialog" aria-modal="true" aria-labelledby="rh" novalidate><span class="grab"></span><h2 id="rh">${isNew ? 'Nuevo pago fijo' : 'Editar pago fijo'}</h2>
+    <div class="field"><label for="rn">Nombre</label><input id="rn" maxlength="40" placeholder="Ej.: Arriendo, Cuota crédito carro" value="${r ? esc(r.name) : ''}"></div>
+    <div class="grid2"><div class="field"><label for="ra">Valor aproximado</label><input id="ra" inputmode="numeric" placeholder="$ 0" value="${r ? money(r.amount) : ''}"></div>
+    <div class="field"><label for="rd">Día de pago</label><select id="rd">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${r && r.day === i + 1 ? 'selected' : ''}>${i + 1} de cada mes</option>`).join('')}</select></div></div>
+    <div class="field"><span class="l" id="rcl">Categoría</span><div class="chips" role="group" aria-labelledby="rcl">${S.cats.map((c) => `<button type="button" class="chip" data-rc="${esc(c.id)}" aria-pressed="${c.id === cat}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`).join('')}</div></div>
+    <p class="err" id="rerr"></p>
+    <button class="btn" type="submit">${isNew ? 'Guardar pago fijo' : 'Guardar cambios'}</button>
+    ${!isNew ? `<button type="button" class="btn outline" id="rcal" style="height:48px;font-size:15px">${I.cal} Recordatorio en el calendario del celular</button>
+    <button type="button" class="btn danger" id="rdel">Eliminar pago fijo</button>` : ''}
+    <button type="button" class="btn ghost" id="rcancel">Cancelar</button></form>`;
+  document.body.appendChild(bg); if (isNew) $('#rn', bg).focus();
+  if (isNew) $('#rd', bg).value = String(+todayISO().slice(8));
+  const close = () => bg.remove();
+  bg.onclick = (ev) => { if (ev.target === bg) close(); };
+  $('#rcancel', bg).onclick = close;
+  const ra = $('#ra', bg); ra.oninput = () => { const n = digits(ra.value); ra.value = n ? money(Number(n)) : ''; };
+  $$('[data-rc]', bg).forEach((b) => b.onclick = () => { cat = b.dataset.rc; $$('[data-rc]', bg).forEach((x) => x.setAttribute('aria-pressed', x.dataset.rc === cat)); });
+  $('form', bg).onsubmit = async (ev) => {
+    ev.preventDefault(); const name = $('#rn', bg).value.trim(); const amount = Number(digits(ra.value)); const day = Number($('#rd', bg).value);
+    if (!name) { $('#rerr', bg).textContent = 'Escribe el nombre del pago.'; return; }
+    if (!amount) { $('#rerr', bg).textContent = 'Escribe el valor.'; return; }
+    if (isNew) S.recs.push({ id: 'r' + uid(), name, amount, cat, day, created: Date.now() }); else Object.assign(r, { name, amount, cat, day });
+    await saveRecs(); close(); toast(isNew ? 'Pago fijo guardado' : 'Pago fijo actualizado'); render();
+  };
+  if ($('#rdel', bg)) $('#rdel', bg).onclick = async () => {
+    if (!confirm(`¿Eliminar el pago fijo ${r.name}? Los gastos que ya registraste se conservan.`)) return;
+    S.recs = S.recs.filter((x) => x !== r); await saveRecs(); close(); toast('Pago fijo eliminado'); render();
+  };
+  if ($('#rcal', bg)) $('#rcal', bg).onclick = () => calendarFile(r);
+}
+// Archivo de calendario (.ics): el celular avisa aunque la app esté cerrada.
+async function calendarFile(r) {
+  let ym = thisMonth(); if (recStatus(r, ym).paid || +todayISO().slice(8) > Math.min(r.day, daysInMonth(ym))) ym = addMonths(ym, 1);
+  const start = recStatus(r, ym).dueISO.replace(/-/g, ''); const end = new Date(+start.slice(0, 4), +start.slice(4, 6) - 1, +start.slice(6) + 1);
+  const endS = `${end.getFullYear()}${pad2(end.getMonth() + 1)}${pad2(end.getDate())}`;
+  const days = r.day <= 28 ? String(r.day) : Array.from({ length: r.day - 27 }, (_, i) => 28 + i).join(',') + ';BYSETPOS=-1';
+  const txt = (s) => s.replace(/[\\,;]/g, (c) => '\\' + c);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mis Gastos//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${r.id}@mis-gastos`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${endS}`, `RRULE:FREQ=MONTHLY;BYMONTHDAY=${days}`,
+    `SUMMARY:${txt('Pagar ' + r.name + ' (' + money(r.amount) + ')')}`, `DESCRIPTION:${txt('Pago fijo registrado en Mis Gastos.')}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt('Mañana vence: ' + r.name)}`, 'TRIGGER:-PT15H', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt('Hoy vence: ' + r.name)}`, 'TRIGGER:PT9H', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const name = 'pago-' + normAns(r.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.ics';
+  const file = new File([ics], name, { type: 'text/calendar' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Recordatorio: ' + r.name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(file); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast('Abre el archivo descargado para agregarlo al calendario.');
+}
+function remindOnOpen() {
+  if (S.reminded) return; S.reminded = true;
+  const due = S.recs.map((r) => ({ r, st: recStatus(r) })).filter((x) => !x.st.paid && (x.st.tone === 'bad' || x.st.tone === 'warn'));
+  if (due.length) setTimeout(() => toast(due.length === 1 ? `${due[0].r.name}: ${due[0].st.label.toLowerCase()}` : `Tienes ${due.length} pagos fijos por vencer o vencidos`), 600);
+}
+
 // ---------- categorías ----------
 function viewCats() {
   app().innerHTML = `<div class="screen">${topBar('Mis categorías', '#/ajustes')}
@@ -638,6 +758,7 @@ function catSheet(cat, onDone) {
   if ($('#cdel', bg)) $('#cdel', bg).onclick = async () => {
     if (!confirm(`¿Eliminar la categoría ${cat.name}?${used ? ` Sus ${used} gastos pasarán a Otros.` : ''}`)) return;
     for (const e of S.exps.filter((x) => x.cat === cat.id)) { e.cat = 'otros'; await expPut(e); }
+    S.recs.forEach((x) => { if (x.cat === cat.id) x.cat = 'otros'; }); await saveRecs();
     S.cats = S.cats.filter((c) => c !== cat); await saveCats(); close(); toast('Categoría eliminada'); render();
   };
 }
@@ -657,6 +778,7 @@ function viewSettings(auth) {
   <div class="card menu">
     <a href="#/clave"><span class="ic">${I.lock}</span><span class="grow"><b>Usuario y contraseña</b><small>Cambia tu usuario o tu clave</small></span>${I.next}</a>
     <a href="#/preguntas"><span class="ic">${I.q}</span><span class="grow"><b>Preguntas de seguridad</b><small>Para recuperar la contraseña</small></span>${I.next}</a>
+    <a href="#/fijos"><span class="ic">${I.bell}</span><span class="grow"><b>Pagos fijos</b><small>Arriendo, créditos y pagos de cada mes</small></span>${I.next}</a>
     <a href="#/categorias"><span class="ic">${I.tags}</span><span class="grow"><b>Mis categorías</b><small>Agrega, edita o elimina tipos de gasto</small></span>${I.next}</a>
     <button id="exp"><span class="ic">${I.down}</span><span class="grow"><b>Guardar copia de seguridad</b><small>Descarga tus gastos en un archivo</small></span></button>
     <button id="imp"><span class="ic">${I.up}</span><span class="grow"><b>Restaurar copia</b><small>Carga un archivo de copia de seguridad</small></span></button>
@@ -675,7 +797,7 @@ async function exportBackup() {
   toast('Preparando la copia…');
   const photos = {};
   for (const e of S.exps) if (e.photoId) { const b = await photoGet(e.photoId); if (b) photos[e.photoId] = await blobToDataURL(b); }
-  const data = { app: 'mis-gastos', version: 1, exported: new Date().toISOString(), profile: S.profile, categories: S.cats, expenses: S.exps, photos };
+  const data = { app: 'mis-gastos', version: 1, exported: new Date().toISOString(), profile: S.profile, categories: S.cats, recurring: S.recs, expenses: S.exps, photos };
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const name = `mis-gastos-copia-${todayISO()}.json`;
   const file = new File([blob], name, { type: 'application/json' });
@@ -689,6 +811,8 @@ async function importBackup(f) {
     if (!confirm(`Esta copia tiene ${data.expenses.length} gastos. Se agregarán a los que ya tienes (los repetidos se actualizan). ¿Continuar?`)) return;
     for (const c of data.categories || []) if (!S.cats.some((x) => x.id === c.id)) S.cats.splice(S.cats.length - 1, 0, c);
     await saveCats();
+    for (const r of data.recurring || []) if (!S.recs.some((x) => x.id === r.id)) S.recs.push(r);
+    await saveRecs();
     for (const e of data.expenses) { if (!e.id || !e.date || !e.amount) continue; await expPut(e); if (e.photoId && data.photos && data.photos[e.photoId]) await photoPut(e.photoId, await (await fetch(data.photos[e.photoId])).blob()); }
     if (data.profile && !S.profile.name) { S.profile = data.profile; await kvSet('profile', S.profile); }
     await loadData(); toast('Copia restaurada'); go('#/inicio');

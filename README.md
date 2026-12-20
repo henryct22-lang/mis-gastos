@@ -5,6 +5,7 @@ App para registrar tus gastos personales desde el celular.
 - **Escanear facturas:** tomas una foto y la app lee el valor, la fecha, el comercio y el número de factura. El texto se reconoce dentro del celular; la foto no se envía a ningún servidor.
 - **Categorías:** Hogar, Alimentación, Educación, Créditos, Transporte, Salud, Ocio y Otros. Puedes agregar las tuyas, cambiarles el nombre o el color, o eliminarlas.
 - **Por mes:** cada mes empieza en $ 0 el día 1. Los meses anteriores quedan guardados en "Historial de meses".
+- **Pagos fijos:** guarda el arriendo, las cuotas de créditos y otros pagos de cada mes con su día de pago. En el inicio ves cuáles faltan, cuáles vencen pronto o están vencidos, y con "Pagar" los registras. También puedes agregar un recordatorio al calendario del celular para que te avise aunque no abras la app.
 - **Editar:** tocas un gasto para cambiar el valor, la fecha, la descripción o la categoría, o para eliminarlo.
 - **Acceso:** usuario y contraseña. Si olvidas la contraseña, la recuperas con dos preguntas de seguridad.
 - **Configuración:** tu nombre y correo, cambio de usuario y contraseña, preguntas de seguridad y copia de seguridad.
