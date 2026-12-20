@@ -220,7 +220,7 @@ async function readQuestions(root) {
 
 // ---------- primera vez ----------
 function viewSetup() {
-  app().innerHTML = `<div class="login"><div class="brand"><div class="logo">${I.receipt}</div><h1>Bienvenido a Mis Gastos</h1><p>Crea tu cuenta. Tus datos se guardan solo en este celular.</p></div>
+  app().innerHTML = `<div class="login"><div class="brand"><img src="icons/logo.png" alt="Mis Gastos, control de finanzas" class="logo-img"><h1 style="font-size:20px">Bienvenido</h1><p>Crea tu cuenta. Tus datos se guardan solo en este celular.</p></div>
   <form class="form" id="f" style="margin-top:28px" novalidate>
     <div class="field"><label for="nombre">Nombre</label><input id="nombre" autocomplete="name"></div>
     <div class="field"><label for="correo">Correo electrónico</label><input id="correo" type="email" autocomplete="email"></div>
@@ -258,7 +258,7 @@ function viewSetup() {
 // ---------- ingresar ----------
 function viewLogin(auth) {
   const remembered = localStorage.getItem('mg_user') || '';
-  app().innerHTML = `<div class="login"><div class="brand"><div class="logo">${I.receipt}</div><h1>Mis Gastos</h1><p>Ingresa para ver tus gastos</p></div>
+  app().innerHTML = `<div class="login"><div class="brand"><img src="icons/logo.png" alt="Mis Gastos, control de finanzas" class="logo-img"><p>Ingresa para ver tus gastos</p></div>
   <form class="form" id="f" style="margin-top:40px" novalidate>
     <div class="field"><label for="usuario">Usuario</label><input id="usuario" autocomplete="username" autocapitalize="none" value="${esc(remembered)}"></div>
     ${pwField('pass', 'Contraseña', 'current-password')}

@@ -142,3 +142,4 @@ nav.tabs a.fab{justify-self:center;width:62px;height:62px;margin-top:-30px;borde
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 .sheet > *{flex-shrink:0}
+.logo-img{width:min(240px,64vw);height:auto;display:block}
