@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a81c2c">
+<meta name="description" content="Juego navideño: saca un número y una orden al azar.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Regalo Robado">
+<title>Regalo Robado</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="play">
+    <div class="stage">
+      <div class="floor"></div>
+      <h1 id="title"><span>Regalo</span><span>Robado</span></h1>
+      <svg id="boxClosed" class="box" viewBox="0 0 300 320" aria-hidden="true">
+        <ellipse cx="156" cy="308" rx="142" ry="13" fill="#6d0d1a"/>
+        <path d="M32 140H268L258 306H42Z" fill="#12695d"/>
+        <path d="M200 140H268L258 306H196Z" fill="#0d5148"/>
+        <path d="M128 140H172L170 306H130Z" fill="#fff"/>
+        <path d="M32 140H268L267 158H33Z" fill="#083a33"/>
+        <path d="M18 98H282V146H18Z" fill="#17806f"/>
+        <path d="M204 98H282V146H204Z" fill="#12695d"/>
+        <path d="M126 98H174V146H126Z" fill="#fff"/>
+        <path d="M150 96C112 26 48 22 50 60C52 92 112 98 150 96Z" fill="#fff"/>
+        <path d="M150 96C188 26 252 22 250 60C248 92 188 98 150 96Z" fill="#fff"/>
+        <path d="M140 90C112 52 72 44 74 62C76 80 112 90 140 90Z" fill="#d9c3c6"/>
+        <path d="M160 90C188 52 228 44 226 62C224 80 188 90 160 90Z" fill="#d9c3c6"/>
+        <rect x="132" y="72" width="36" height="32" rx="10" fill="#fff"/>
+      </svg>
+      <div class="slip-area" role="status">
+        <div id="slip" hidden>
+          <p class="who">Número <span id="num"></span></p>
+          <p id="order"></p>
+        </div>
+      </div>
+      <svg id="boxOpen" class="box open" viewBox="0 140 300 180" aria-hidden="true" hidden>
+        <ellipse cx="156" cy="308" rx="142" ry="13" fill="#6d0d1a"/>
+        <path d="M33 158H267L258 306H42Z" fill="#12695d"/>
+        <path d="M200 158H267L258 306H196Z" fill="#0d5148"/>
+        <path d="M128 158H172L170 306H130Z" fill="#fff"/>
+        <path d="M33 158H267L266 172H34Z" fill="#083a33"/>
+      </svg>
+    </div>
+    <div class="controls">
+      <div id="setup" role="group" aria-label="Cuántas personas juegan">
+        <span>¿Cuántas personas juegan?</span>
+        <button type="button" id="less" aria-label="Una persona menos">−</button>
+        <output id="people"></output>
+        <button type="button" id="more" aria-label="Una persona más">+</button>
+      </div>
+      <p id="left" hidden></p>
+      <button type="button" id="draw" class="main"></button>
+      <button type="button" id="reset" class="link" hidden>Empezar de nuevo</button>
+    </div>
+  </main>
+
+  <main id="list" hidden>
+    <form id="form">
+      <h2>Órdenes</h2>
+      <label for="draft" id="formLabel"></label>
+      <input id="draft" type="text" maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="Ej.: Cambia con el más alto">
+      <div class="row">
+        <button type="submit" id="save" class="main"></button>
+        <button type="button" id="cancel" hidden>Cancelar</button>
+      </div>
+    </form>
+    <div class="orders">
+      <p id="count"></p>
+      <ul id="rows"></ul>
+    </div>
+    <div id="undoBar" role="status" hidden><span>Orden eliminada</span><button type="button" id="undo">Deshacer</button></div>
+  </main>
+
+  <nav aria-label="Secciones">
+    <button type="button" id="goPlay">Jugar</button>
+    <button type="button" id="goList">Órdenes</button>
+  </nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

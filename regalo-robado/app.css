@@ -1,0 +1,105 @@
+@font-face { font-family: 'Lilita One'; src: url(fonts/lilita-one.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Nunito; src: url(fonts/nunito.woff2) format('woff2'); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  --red: #a81c2c; --wine: #861322; --deep: #5c0a16; --green: #0d5148;
+  --yellow: #ffd23f; --ink: #3a0a11;
+  --title: 'Lilita One', Nunito, system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--deep); color: #fff; font: 700 16px/1.4 Nunito, system-ui, sans-serif; overflow: hidden; }
+button { border: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.orders :focus-visible { outline-color: var(--green); }
+p, h1, h2, ul { margin: 0; padding: 0; }
+
+#app {
+  height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto;
+  display: flex; flex-direction: column; background: var(--red);
+  padding-top: env(safe-area-inset-top);
+}
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Jugar */
+.stage { flex: 1; min-height: 0; position: relative; overflow: hidden; container-type: size; }
+.floor { position: absolute; inset: auto 0 0; height: 17%; background: var(--wine); }
+h1 {
+  position: absolute; top: 7cqh; left: 0; right: 0; display: flex; flex-direction: column; align-items: center;
+  font: 400 min(64px, 11cqh)/1 var(--title);
+}
+h1 span { padding: .15em .35em .18em; border-radius: 6px; background: var(--green); transform: rotate(-3deg); }
+h1 span + span { margin-top: -.1em; background: #fff; color: var(--red); transform: rotate(2deg); }
+.box { position: absolute; left: 0; width: 100%; bottom: 4cqh; height: min(320px, 55cqh); transform-origin: 50% 100%; }
+/* Los dos dibujos usan la misma escala: 180/320 de la caja cerrada. */
+.box.open { height: min(180px, 30.94cqh); }
+.mixing #boxClosed { animation: shake .45s linear infinite; }
+.slip-area { position: absolute; top: 5cqh; bottom: calc(4cqh + min(148px, 25cqh)); left: 28px; right: 28px; }
+#slip {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh;
+  padding: 10px 24px; background: #fff; color: var(--ink); text-align: center; border-radius: 6px;
+  box-shadow: 0 10px 0 #7a101d; transform: rotate(-2deg); animation: rise .5s cubic-bezier(.2, .9, .3, 1.15);
+}
+.who { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--green); font-size: min(18px, 4cqh); font-weight: 800; line-height: 1.2; }
+#num { min-width: 1.45em; padding: .08em .24em .13em; border-radius: 16px; background: var(--green); color: #fff; font: 400 min(76px, 13cqh)/1 var(--title); }
+#order { max-width: 100%; font: 400 min(31px, 5.4cqh)/1.12 var(--title); overflow-wrap: anywhere; }
+#order.mid { font-size: clamp(17px, 5.8cqh, 29px); }
+#order.long { font-size: clamp(16px, 5.2cqh, 26px); }
+
+.controls {
+  height: 190px; flex: none; padding: 0 24px 12px; background: var(--wine);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+#setup { width: 100%; display: flex; align-items: center; gap: 8px; }
+#setup span { flex: 1; font-size: 17px; line-height: 1.2; }
+#setup button { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 12px; background: #fff; color: var(--wine); font: 400 28px/1 var(--title); }
+#people { width: 48px; text-align: center; font: 400 32px/1 var(--title); }
+.main { width: 100%; min-height: 54px; padding: 0 12px; border-radius: 12px; background: var(--yellow); color: var(--ink); font: 400 20px/1.1 var(--title); }
+#draw { min-height: 72px; border-radius: 18px; font-size: 27px; box-shadow: 0 6px 0 #b98a10; }
+#draw:active { transform: translateY(4px); box-shadow: 0 2px 0 #b98a10; }
+.link { min-height: 44px; background: none; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Órdenes */
+form { flex: none; padding: 28px 24px 22px; display: flex; flex-direction: column; gap: 12px; }
+h2 { font: 400 38px/1.05 var(--title); }
+input { width: 100%; height: 54px; border: 0; border-radius: 12px; padding: 0 16px; background: #fff; color: var(--ink); font: inherit; font-size: 17px; }
+input::placeholder { color: #75595d; opacity: 1; }
+.row { display: flex; gap: 10px; }
+.row .main { flex: 1; }
+#cancel { min-height: 54px; padding: 0 16px; border-radius: 12px; background: var(--deep); }
+.orders { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 8px 24px; background: #fff; color: var(--ink); }
+#count { margin: 10px 0 4px; color: var(--green); font-weight: 800; }
+li { list-style: none; display: flex; align-items: center; min-height: 60px; border-bottom: 1px solid #ead9db; }
+li span { flex: 1; padding: 8px 0; line-height: 1.3; overflow-wrap: anywhere; }
+li button { flex: none; width: 44px; height: 44px; padding: 0; background: none; color: var(--green); display: grid; place-items: center; }
+li button + button { color: var(--red); }
+#undoBar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 6px 24px; background: var(--ink); }
+#undo { min-height: 44px; padding: 0 12px; background: none; color: var(--yellow); font-weight: 800; }
+
+nav { flex: none; display: grid; grid-template-columns: 1fr 1fr; background: var(--deep); padding-bottom: env(safe-area-inset-bottom); }
+nav button { height: 68px; background: none; font-size: 17px; font-weight: 800; }
+nav button:focus-visible { outline-offset: -4px; }
+nav [aria-current] { background: var(--green); }
+
+@media (max-height: 640px) {
+  .controls { height: 160px; gap: 6px; }
+  #draw { min-height: 60px; }
+  nav button { height: 54px; }
+  form { padding-block: 14px; gap: 8px; }
+  h2 { font-size: 28px; }
+}
+/* Celular acostado: sin caja abierta, para que la orden se lea. */
+@media (max-height: 480px) {
+  .controls { height: 130px; }
+  #draw { min-height: 48px; }
+  .box.open { display: none; }
+  .slip-area { bottom: 9cqh; }
+  #slip { flex-direction: row; gap: 18px; }
+  .who { flex: none; font-size: 14px; }
+  #num { font-size: 40px; }
+}
+@keyframes shake { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(-6deg) } 40% { transform: rotate(6deg) } 60% { transform: rotate(-5deg) } 80% { transform: rotate(5deg) } }
+@keyframes rise { from { transform: translateY(190px) rotate(3deg) scale(.5) } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

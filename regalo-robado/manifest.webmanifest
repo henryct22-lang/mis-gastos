@@ -1,0 +1,18 @@
+{
+  "id": "regalo-robado",
+  "name": "Regalo Robado",
+  "short_name": "Regalo Robado",
+  "description": "Juego navideño: saca un número y una orden al azar.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#a81c2c",
+  "theme_color": "#a81c2c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
