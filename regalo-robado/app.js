@@ -111,7 +111,7 @@ function stopEditing() { editing = null; $('draft').value = ''; }
 
 function save(e) {
   e.preventDefault();
-  const text = $('draft').value.trim();
+  const text = $('draft').value.trim().replace(/\s+/g, ' ');
   if (!text) return $('draft').focus();
   if (editing !== null) game.orders.find((o) => o.id === editing).text = text;
   else game.orders.unshift({ id: Math.max(-1, ...game.orders.map((o) => o.id), ...game.used, removed ? removed.order.id : -1) + 1, text });
@@ -165,7 +165,6 @@ function render() {
   $('slip').hidden = !open;
   if (!mixing) $('digits').textContent = started ? game.num : '';
   $('order').textContent = mixing ? 'Buscando…' : game.order;
-  $('order').className = mixing ? '' : game.order.length > 75 ? 'long' : game.order.length > 45 ? 'mid' : '';
   $('setup').hidden = started;
   $('people').textContent = game.people;
   $('left').hidden = $('reset').hidden = !started;
@@ -178,7 +177,27 @@ function render() {
   $('count').textContent = game.orders.length === 1 ? '1 orden en el juego' : `${game.orders.length} órdenes en el juego`;
   $('rows').replaceChildren(...game.orders.map(row));
   $('undoBar').hidden = !removed;
+  fit();
 }
+
+/* Achica la letra (y si hace falta, el número) hasta que la orden completa quepa en el papelito. */
+function fit() {
+  const slip = $('slip'), order = $('order');
+  slip.classList.remove('tight');
+  if (!slip.clientHeight) return;
+  const css = getComputedStyle(slip), row = css.flexDirection === 'row';
+  const room = slip.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const fits = () => order.offsetHeight + (row ? 0 : order.previousElementSibling.offsetHeight + parseFloat(css.rowGap)) <= room;
+  const shrink = (from, to) => {
+    for (let px = from; px >= to; px--) { order.style.fontSize = px + 'px'; if (fits()) return true; }
+    return false;
+  };
+  if (shrink(31, 19)) return;
+  slip.classList.add('tight');
+  shrink(24, 11);
+}
+addEventListener('resize', fit);
+document.fonts?.ready.then(fit);
 
 $('draw').onclick = draw;
 $('reset').onclick = newRound;
@@ -187,6 +206,7 @@ $('more').onclick = () => step(1);
 $('goPlay').onclick = () => go('play');
 $('goList').onclick = () => go('list');
 $('form').onsubmit = save;
+$('draft').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) save(e); };
 $('cancel').onclick = () => { stopEditing(); render(); };
 $('rows').onclick = onRow;
 $('undo').onclick = () => { game.orders.splice(removed.at, 0, removed.order); removed = null; update(); };

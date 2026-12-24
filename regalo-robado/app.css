@@ -39,18 +39,20 @@ h1 span + span { margin-top: -.1em; background: #fff; color: var(--red); transfo
 .slip-area { position: absolute; top: 5cqh; bottom: calc(4cqh + min(148px, 25cqh)); left: 28px; right: 28px; }
 #slip {
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh;
-  padding: 10px 24px; background: #fff; color: var(--ink); text-align: center; border-radius: 6px;
+  padding: 12px 24px 30px; background: #fff; color: var(--ink); text-align: center; border-radius: 6px;
   box-shadow: 0 10px 0 #7a101d; transform: rotate(-2deg); animation: rise .5s cubic-bezier(.2, .9, .3, 1.15);
 }
 .who { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--green); font-size: min(18px, 4cqh); font-weight: 800; line-height: 1.2; }
 #num { overflow: hidden; min-width: 1.45em; padding: .08em .24em .13em; border-radius: 16px; background: var(--green); color: #fff; font: 400 min(76px, 13cqh)/1 var(--title); }
 #digits { display: block; font-weight: 400; }
+.who { flex: none; }
+.tight .who { flex-direction: row; gap: 8px; }
+.tight #num { font-size: 30px; border-radius: 10px; }
 .landed #num { animation: land .45s ease-out; }
 .landed #order { animation: appear .4s ease-out; }
 .mixing #order { color: #75595d; }
-#order { max-width: 100%; font: 400 min(31px, 5.4cqh)/1.12 var(--title); overflow-wrap: anywhere; }
-#order.mid { font-size: clamp(17px, 5.8cqh, 29px); }
-#order.long { font-size: clamp(16px, 5.2cqh, 26px); }
+/* app.js ajusta el tamaño para que la orden completa quepa en el papelito. */
+#order { max-width: 100%; font: 400 31px/1.15 var(--title); overflow-wrap: anywhere; }
 
 .controls {
   height: 190px; flex: none; padding: 0 24px 12px; background: var(--wine);
@@ -68,8 +70,8 @@ h1 span + span { margin-top: -.1em; background: #fff; color: var(--red); transfo
 /* Órdenes */
 form { flex: none; padding: 28px 24px 22px; display: flex; flex-direction: column; gap: 12px; }
 h2 { font: 400 38px/1.05 var(--title); }
-input { width: 100%; height: 54px; border: 0; border-radius: 12px; padding: 0 16px; background: #fff; color: var(--ink); font: inherit; font-size: 17px; }
-input::placeholder { color: #75595d; opacity: 1; }
+textarea { display: block; width: 100%; height: 72px; resize: none; border: 0; border-radius: 12px; padding: 11px 16px; line-height: 1.45; background: #fff; color: var(--ink); font-family: inherit; font-weight: inherit; font-size: 17px; }
+textarea::placeholder { color: #75595d; opacity: 1; }
 .row { display: flex; gap: 10px; }
 .row .main { flex: 1; }
 #cancel { min-height: 54px; padding: 0 16px; border-radius: 12px; background: var(--deep); }
