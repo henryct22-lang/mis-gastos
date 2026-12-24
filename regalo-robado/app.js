@@ -54,7 +54,6 @@ function draw() {
   if (mixing) return;
   if (!game.orders.length) return go('list');
   if (!pending().length) return newRound();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return reveal();
   mixing = true;
   landed = false;
   render();
@@ -76,6 +75,8 @@ function spin(turn) {
 
 function roll(n, ms) {
   $('digits').textContent = n;
+  // Con las animaciones del celular reducidas, los números cambian igual, pero sin deslizarse.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   $('digits').animate?.([{ transform: 'translateY(-90%)' }, { transform: 'none' }], { duration: ms * .8, easing: 'ease-out' });
 }
 
