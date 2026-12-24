@@ -30,7 +30,7 @@ const game = {
 try { Object.assign(game, JSON.parse(localStorage.getItem(KEY))); } catch { /* sin datos guardados */ }
 
 /* Lo que no se guarda. */
-let view = 'play', mixing = false, timer, editing = null, removed = null;
+let view = 'play', mixing = false, landed = false, timer, editing = null, removed = null;
 
 const pending = () => {
   const out = [];
@@ -45,7 +45,7 @@ function update() {
 
 function newRound() {
   clearTimeout(timer);
-  mixing = false;
+  mixing = landed = false;
   Object.assign(game, { nums: [], used: [], num: null, order: '' });
   update();
 }
@@ -54,13 +54,34 @@ function draw() {
   if (mixing) return;
   if (!game.orders.length) return go('list');
   if (!pending().length) return newRound();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return reveal();
   mixing = true;
+  landed = false;
   render();
-  timer = setTimeout(reveal, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
+  spin(0);
+}
+
+/* El número gira por varios valores, cada vez más despacio, hasta que sale el definitivo (unos 3 segundos). */
+const TURNS = 20;
+let shown = 0;
+function spin(turn) {
+  if (turn === TURNS) return reveal();
+  let n;
+  do n = 1 + Math.floor(Math.random() * game.people); while (n === shown);
+  shown = n;
+  const ms = 60 + 300 * (turn / TURNS) ** 3;
+  roll(n, ms);
+  timer = setTimeout(spin, ms, turn + 1);
+}
+
+function roll(n, ms) {
+  $('digits').textContent = n;
+  $('digits').animate?.([{ transform: 'translateY(-90%)' }, { transform: 'none' }], { duration: ms * .8, easing: 'ease-out' });
 }
 
 function reveal() {
   mixing = false;
+  landed = true;
   // Si hay más personas que órdenes, las órdenes vuelven a entrar.
   let free = game.orders.filter((o) => !game.used.includes(o.id));
   if (!free.length) {
@@ -83,7 +104,7 @@ function step(d) {
   update();
 }
 
-function go(to) { view = to; removed = null; render(); }
+function go(to) { view = to; landed = false; removed = null; render(); }
 
 function stopEditing() { editing = null; $('draft').value = ''; }
 
@@ -133,20 +154,22 @@ function render() {
   $('goPlay').toggleAttribute('aria-current', view === 'play');
   $('goList').toggleAttribute('aria-current', view === 'list');
 
-  const started = game.nums.length > 0, open = started && !mixing, n = pending().length;
+  const started = game.nums.length > 0, open = started || mixing, n = pending().length;
   $('play').classList.toggle('mixing', mixing);
+  $('play').classList.toggle('landed', landed);
+  $('slip').parentElement.setAttribute('aria-busy', mixing);
   $('title').hidden = open;
   $('boxClosed').toggleAttribute('hidden', open);
   $('boxOpen').toggleAttribute('hidden', !open);
   $('slip').hidden = !open;
-  $('num').textContent = open ? game.num : '';
-  $('order').textContent = open ? game.order : '';
-  $('order').className = game.order.length > 75 ? 'long' : game.order.length > 45 ? 'mid' : '';
+  if (!mixing) $('digits').textContent = started ? game.num : '';
+  $('order').textContent = mixing ? 'Buscando…' : game.order;
+  $('order').className = mixing ? '' : game.order.length > 75 ? 'long' : game.order.length > 45 ? 'mid' : '';
   $('setup').hidden = started;
   $('people').textContent = game.people;
   $('left').hidden = $('reset').hidden = !started;
   $('left').textContent = n === 0 ? 'Ya salieron todos los números' : n === 1 ? 'Falta 1 número' : `Faltan ${n} números`;
-  $('draw').textContent = mixing ? 'Revolviendo…' : !game.orders.length ? 'Agregar órdenes' : n === 0 ? 'Jugar otra ronda' : started ? 'Sacar otro número' : 'Sacar número';
+  $('draw').textContent = mixing ? 'Girando…' : !game.orders.length ? 'Agregar órdenes' : n === 0 ? 'Jugar otra ronda' : started ? 'Sacar otro número' : 'Sacar número';
 
   $('formLabel').textContent = editing !== null ? 'Cambia esta orden' : 'Escribe una orden nueva';
   $('save').textContent = editing !== null ? 'Guardar cambio' : 'Agregar orden';
